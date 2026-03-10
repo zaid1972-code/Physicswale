@@ -1,0 +1,1707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PhysicsWala — Sindh Board Solver</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Noto+Nastaliq+Urdu&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --emerald: #00C896;
+    --emerald-dark: #009E78;
+    --emerald-glow: rgba(0,200,150,0.18);
+    --navy: #0A0F1E;
+    --navy2: #0F1628;
+    --panel: #131929;
+    --panel2: #1A2235;
+    --border: rgba(0,200,150,0.18);
+    --text: #E8F0FF;
+    --muted: #7A8BB5;
+    --gold: #FFD166;
+    --red: #FF6B6B;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--navy);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,200,150,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,200,150,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    animation: gridShift 20s linear infinite;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  @keyframes gridShift {
+    0% { background-position: 0 0; }
+    100% { background-position: 40px 40px; }
+  }
+
+  /* Glow orbs */
+  .orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(80px);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .orb1 { width: 400px; height: 400px; background: rgba(0,200,150,0.07); top: -100px; right: -100px; }
+  .orb2 { width: 300px; height: 300px; background: rgba(255,209,102,0.05); bottom: 100px; left: -80px; }
+
+  /* ── HEADER ── */
+  header {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 40px;
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(20px);
+    background: rgba(10,15,30,0.7);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, var(--emerald), #00A3FF);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+
+  .logo-text {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.4rem;
+    letter-spacing: -0.5px;
+  }
+
+  .logo-text span { color: var(--emerald); }
+
+  .logo-sub {
+    font-size: 0.62rem;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-top: 1px;
+  }
+
+  /* Grade selector in header */
+  .grade-pill-area {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .grade-label {
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .grade-pills {
+    display: flex;
+    gap: 6px;
+  }
+
+  .grade-pill {
+    padding: 5px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .grade-pill:hover {
+    border-color: var(--emerald);
+    color: var(--emerald);
+  }
+
+  .grade-pill.active {
+    background: var(--emerald);
+    border-color: var(--emerald);
+    color: #000;
+    box-shadow: 0 0 16px rgba(0,200,150,0.35);
+  }
+
+  /* ── HERO ── */
+  .hero {
+    position: relative;
+    z-index: 5;
+    text-align: center;
+    padding: 56px 40px 40px;
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--emerald-glow);
+    color: var(--emerald);
+    font-size: 0.72rem;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+
+  .hero h1 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: clamp(2rem, 5vw, 3.4rem);
+    line-height: 1.1;
+    margin-bottom: 14px;
+    letter-spacing: -1px;
+  }
+
+  .hero h1 em {
+    font-style: normal;
+    color: var(--emerald);
+    position: relative;
+  }
+
+  .hero p {
+    color: var(--muted);
+    font-size: 0.88rem;
+    line-height: 1.7;
+    max-width: 520px;
+    margin: 0 auto 10px;
+  }
+
+  .grade-display {
+    display: inline-block;
+    margin-top: 8px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--gold);
+    border: 1px solid rgba(255,209,102,0.3);
+    padding: 4px 14px;
+    border-radius: 8px;
+    background: rgba(255,209,102,0.06);
+  }
+
+  /* ── MAIN LAYOUT ── */
+  .main {
+    position: relative;
+    z-index: 5;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    max-width: 1300px;
+    margin: 0 auto;
+    padding: 0 32px 60px;
+  }
+
+  @media (max-width: 900px) {
+    .main { grid-template-columns: 1fr; }
+    header { padding: 14px 20px; flex-wrap: wrap; gap: 12px; }
+  }
+
+  /* ── PANEL ── */
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .panel-header {
+    padding: 16px 22px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--panel2);
+  }
+
+  .panel-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .panel-title .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--emerald);
+    box-shadow: 0 0 8px var(--emerald);
+  }
+
+  .panel-body { padding: 22px; flex: 1; display: flex; flex-direction: column; gap: 14px; }
+
+  /* ── DROP ZONE ── */
+  .drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: 14px;
+    padding: 40px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s;
+    background: rgba(0,200,150,0.02);
+    position: relative;
+    flex: 1;
+    min-height: 220px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .drop-zone:hover, .drop-zone.dragover {
+    border-color: var(--emerald);
+    background: var(--emerald-glow);
+    box-shadow: 0 0 30px rgba(0,200,150,0.12) inset;
+  }
+
+  .drop-icon {
+    font-size: 2.5rem;
+    animation: float 3s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+
+  .drop-text {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+  }
+
+  .drop-sub {
+    font-size: 0.73rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .drop-btn {
+    margin-top: 8px;
+    padding: 8px 20px;
+    border-radius: 8px;
+    background: var(--emerald);
+    color: #000;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.8rem;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .drop-btn:hover { background: var(--emerald-dark); transform: scale(1.03); }
+
+  #fileInput { display: none; }
+
+  /* Preview area */
+  .preview-area {
+    border-radius: 10px;
+    overflow: hidden;
+    background: #0d1422;
+    border: 1px solid var(--border);
+    display: none;
+    position: relative;
+  }
+
+  .preview-area img {
+    width: 100%;
+    max-height: 280px;
+    object-fit: contain;
+    display: block;
+  }
+
+  .preview-close {
+    position: absolute;
+    top: 8px; right: 8px;
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: rgba(255,107,107,0.9);
+    border: none;
+    color: #fff;
+    cursor: pointer;
+    font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.2s;
+  }
+  .preview-close:hover { transform: scale(1.1); }
+
+  /* Paste area */
+  .paste-area {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #0d1422;
+    padding: 14px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--text);
+    resize: none;
+    height: 100px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .paste-area:focus { border-color: var(--emerald); }
+  .paste-area::placeholder { color: var(--muted); }
+
+  /* Solve button */
+  .solve-btn {
+    width: 100%;
+    padding: 14px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--emerald), #00A3FF);
+    color: #000;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1rem;
+    border: none;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    transition: all 0.3s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .solve-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, #00A3FF, var(--emerald));
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .solve-btn:hover::before { opacity: 1; }
+  .solve-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,200,150,0.35); }
+  .solve-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+  .solve-btn span { position: relative; z-index: 1; }
+
+  /* ── OUTPUT PANEL ── */
+  .output-area {
+    flex: 1;
+    min-height: 300px;
+  }
+
+  .output-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    gap: 12px;
+    color: var(--muted);
+    text-align: center;
+    padding: 40px;
+  }
+
+  .output-placeholder .ph-icon { font-size: 3rem; opacity: 0.3; }
+  .output-placeholder p { font-size: 0.8rem; line-height: 1.6; }
+
+  /* Solution display */
+  .solution {
+    display: none;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .sol-section {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+    animation: fadeSlide 0.4s ease forwards;
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  .sol-section:last-child { border-bottom: none; }
+
+  @keyframes fadeSlide {
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .sol-label {
+    font-size: 0.65rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--emerald);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .sol-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .sol-content {
+    font-size: 0.85rem;
+    line-height: 1.8;
+    color: var(--text);
+  }
+
+  .sol-content strong { color: var(--gold); }
+  .sol-content .formula {
+    display: inline-block;
+    background: rgba(0,200,150,0.08);
+    border: 1px solid rgba(0,200,150,0.2);
+    border-radius: 6px;
+    padding: 2px 10px;
+    font-family: 'Space Mono', monospace;
+    color: var(--emerald);
+    margin: 2px 3px;
+    font-size: 0.82rem;
+  }
+
+  .answer-box {
+    background: linear-gradient(135deg, rgba(0,200,150,0.08), rgba(0,163,255,0.06));
+    border: 1px solid rgba(0,200,150,0.3);
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .answer-val {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.3rem;
+    color: var(--emerald);
+  }
+
+  .answer-label {
+    font-size: 0.7rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  /* Loading */
+  .loading {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 50px;
+    gap: 16px;
+  }
+
+  .spinner {
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    border: 3px solid var(--border);
+    border-top-color: var(--emerald);
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-text {
+    font-size: 0.8rem;
+    color: var(--muted);
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+
+  @keyframes pulse { 0%,100% { opacity:0.5; } 50% { opacity:1; } }
+
+  /* Steps progress */
+  .steps-bar {
+    display: flex;
+    gap: 0;
+    margin-bottom: 16px;
+  }
+
+  .step-item {
+    flex: 1;
+    padding: 8px 12px;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    font-size: 0.67rem;
+    color: var(--muted);
+    text-align: center;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .step-item:first-child { border-radius: 8px 0 0 8px; }
+  .step-item:last-child { border-radius: 0 8px 8px 0; }
+
+  .step-item.active {
+    background: var(--emerald-glow);
+    border-color: var(--emerald);
+    color: var(--emerald);
+    font-weight: 700;
+  }
+
+  /* Method badge */
+  .method-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 6px;
+    background: rgba(255,209,102,0.1);
+    border: 1px solid rgba(255,209,102,0.25);
+    color: var(--gold);
+    font-size: 0.68rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  /* Chapter selector */
+  .chapter-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .chapter-card {
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--panel2);
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+    font-size: 0.68rem;
+    color: var(--muted);
+    line-height: 1.3;
+  }
+
+  .chapter-card:hover, .chapter-card.selected {
+    border-color: var(--emerald);
+    color: var(--emerald);
+    background: var(--emerald-glow);
+  }
+
+  .chapter-num {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.1rem;
+    display: block;
+    margin-bottom: 2px;
+  }
+
+  /* History strip */
+  .history-strip {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  .history-chip {
+    flex-shrink: 0;
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--panel2);
+    font-size: 0.68rem;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .history-chip:hover {
+    border-color: var(--emerald);
+    color: var(--emerald);
+  }
+
+  /* Copy btn */
+  .copy-btn {
+    padding: 5px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.7rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .copy-btn:hover {
+    border-color: var(--emerald);
+    color: var(--emerald);
+  }
+
+  /* Error */
+  .error-box {
+    background: rgba(255,107,107,0.08);
+    border: 1px solid rgba(255,107,107,0.3);
+    border-radius: 10px;
+    padding: 14px 18px;
+    color: var(--red);
+    font-size: 0.82rem;
+    line-height: 1.6;
+    display: none;
+  }
+
+  /* Full-width footer panel */
+  .full-panel {
+    grid-column: 1 / -1;
+  }
+
+  .topics-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .topic-tag {
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    font-size: 0.72rem;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--panel2);
+  }
+
+  .topic-tag:hover {
+    border-color: var(--emerald);
+    color: var(--emerald);
+    background: var(--emerald-glow);
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  .sol-steps { counter-reset: step; }
+  .sol-step {
+    position: relative;
+    padding-left: 30px;
+    margin-bottom: 12px;
+    counter-increment: step;
+  }
+  .sol-step::before {
+    content: counter(step);
+    position: absolute;
+    left: 0; top: 1px;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: var(--emerald-glow);
+    border: 1px solid rgba(0,200,150,0.4);
+    color: var(--emerald);
+    font-size: 0.65rem;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+  }
+
+  .urdu-note {
+    font-family: 'Noto Nastaliq Urdu', serif;
+    direction: rtl;
+    font-size: 0.9rem;
+    color: var(--gold);
+    opacity: 0.7;
+    text-align: right;
+    padding: 4px 0;
+  }
+
+  /* ── FILE PICKER MODAL ── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 8, 18, 0.85);
+    backdrop-filter: blur(12px);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+
+  .modal-overlay.open {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .modal-box {
+    background: var(--panel);
+    border: 1px solid rgba(0,200,150,0.25);
+    border-radius: 22px;
+    width: 94%;
+    max-width: 480px;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.6), 0 0 60px rgba(0,200,150,0.08);
+    transform: translateY(24px) scale(0.97);
+    transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1), opacity 0.25s ease;
+    opacity: 0;
+    overflow: hidden;
+  }
+
+  .modal-overlay.open .modal-box {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+
+  .modal-top {
+    padding: 22px 24px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--panel2);
+  }
+
+  .modal-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.05rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .modal-title-icon {
+    width: 34px; height: 34px;
+    background: linear-gradient(135deg, var(--emerald), #00A3FF);
+    border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px;
+  }
+
+  .modal-close {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 16px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+
+  .modal-close:hover {
+    border-color: var(--red);
+    color: var(--red);
+    background: rgba(255,107,107,0.08);
+    transform: rotate(90deg);
+  }
+
+  .modal-body {
+    padding: 22px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* Big option buttons */
+  .pick-option {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 20px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--panel2);
+    cursor: pointer;
+    transition: all 0.22s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .pick-option::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, var(--emerald-glow), transparent);
+    opacity: 0;
+    transition: opacity 0.22s;
+  }
+
+  .pick-option:hover {
+    border-color: var(--emerald);
+    transform: translateX(4px);
+    box-shadow: -4px 0 0 var(--emerald);
+  }
+
+  .pick-option:hover::before { opacity: 1; }
+
+  .pick-option:active { transform: translateX(2px) scale(0.99); }
+
+  .pick-icon-wrap {
+    width: 48px; height: 48px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.5rem;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 1;
+  }
+
+  .pick-icon-wrap.green  { background: rgba(0,200,150,0.12); border: 1px solid rgba(0,200,150,0.2); }
+  .pick-icon-wrap.blue   { background: rgba(0,163,255,0.12); border: 1px solid rgba(0,163,255,0.2); }
+  .pick-icon-wrap.gold   { background: rgba(255,209,102,0.12); border: 1px solid rgba(255,209,102,0.2); }
+  .pick-icon-wrap.purple { background: rgba(168,85,247,0.12); border: 1px solid rgba(168,85,247,0.2); }
+
+  .pick-info { position: relative; z-index: 1; }
+
+  .pick-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.92rem;
+    margin-bottom: 2px;
+  }
+
+  .pick-desc {
+    font-size: 0.7rem;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+  .pick-arrow {
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 1rem;
+    position: relative;
+    z-index: 1;
+    transition: transform 0.2s, color 0.2s;
+  }
+
+  .pick-option:hover .pick-arrow {
+    transform: translateX(4px);
+    color: var(--emerald);
+  }
+
+  /* Divider */
+  .modal-divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 4px;
+  }
+
+  .modal-divider::before, .modal-divider::after {
+    content: ''; flex: 1; height: 1px; background: var(--border);
+  }
+
+  .modal-divider span {
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+
+  /* Drag zone inside modal */
+  .modal-drop {
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    text-align: center;
+    transition: all 0.2s;
+    cursor: default;
+  }
+
+  .modal-drop.dragover {
+    border-color: var(--emerald);
+    background: var(--emerald-glow);
+  }
+
+  .modal-drop-text {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  .modal-footer {
+    padding: 14px 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(10,15,30,0.4);
+  }
+
+  .modal-formats {
+    display: flex;
+    gap: 6px;
+  }
+
+  .fmt-tag {
+    padding: 3px 8px;
+    border-radius: 5px;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    font-size: 0.62rem;
+    color: var(--muted);
+    letter-spacing: 0.5px;
+  }
+
+  .modal-cancel {
+    font-size: 0.72rem;
+    color: var(--muted);
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-family: 'Space Mono', monospace;
+    transition: color 0.2s;
+  }
+
+  .modal-cancel:hover { color: var(--red); }
+
+</style>
+</head>
+<body>
+
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">⚛️</div>
+    <div>
+      <div class="logo-text">Physics<span>Wala</span></div>
+      <div class="logo-sub">Sindh Board Solver</div>
+    </div>
+  </div>
+
+  <div class="grade-pill-area">
+    <span class="grade-label">Grade</span>
+    <div class="grade-pills">
+      <button class="grade-pill" data-grade="9" onclick="setGrade(9)">9</button>
+      <button class="grade-pill" data-grade="10" onclick="setGrade(10)">10</button>
+      <button class="grade-pill" data-grade="11" onclick="setGrade(11)">11</button>
+      <button class="grade-pill active" data-grade="12" onclick="setGrade(12)">12</button>
+    </div>
+  </div>
+</header>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-badge">⚡ Powered by AI • Sindh Board Methods</div>
+  <h1>Solve Physics Numericals<br><em>Step by Step</em></h1>
+  <p>Upload or paste any physics numerical. Get full solutions following <strong>Sindh Board</strong> methodology, formulas, and marking scheme.</p>
+  <div class="grade-display" id="gradeDisplay">📚 Grade 12 — Sindh Board</div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- LEFT: INPUT PANEL -->
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title"><span class="dot"></span> Input Numerical</div>
+      <div class="method-badge">📋 Sindh Board Method</div>
+    </div>
+    <div class="panel-body">
+
+      <!-- Chapter selector -->
+      <div>
+        <div class="sol-label">Select Chapter</div>
+        <div class="chapter-grid" id="chapterGrid">
+          <!-- filled by JS -->
+        </div>
+      </div>
+
+      <!-- Drop zone -->
+      <div class="drop-zone" id="dropZone" onclick="openFilePicker()">
+        <div class="drop-icon">📷</div>
+        <div class="drop-text">Drop Image or PDF here</div>
+        <div class="drop-sub">Supports PNG, JPG, JPEG, PDF<br>or paste image with Ctrl+V</div>
+        <button class="drop-btn" onclick="event.stopPropagation(); openFilePicker()">Browse File</button>
+      </div>
+      <input type="file" id="fileInput" accept="image/*,.pdf">
+      <input type="file" id="fileInputCamera" accept="image/*" capture="environment">
+
+      <!-- Preview -->
+      <div class="preview-area" id="previewArea">
+        <img id="previewImg" src="" alt="Preview">
+        <button class="preview-close" id="previewClose">✕</button>
+      </div>
+
+      <!-- OR type -->
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="flex:1;height:1px;background:var(--border);"></div>
+        <span style="font-size:0.7rem;color:var(--muted);">OR TYPE</span>
+        <div style="flex:1;height:1px;background:var(--border);"></div>
+      </div>
+
+      <textarea class="paste-area" id="pasteArea"
+        placeholder="Type or paste your numerical here...&#10;e.g. A car accelerates from rest at 2 m/s². Find velocity after 5 seconds."></textarea>
+
+      <!-- Error -->
+      <div class="error-box" id="errorBox"></div>
+
+      <!-- Solve -->
+      <button class="solve-btn" id="solveBtn" onclick="solve()">
+        <span>⚡ Solve with Sindh Board Method</span>
+      </button>
+
+      <!-- History -->
+      <div id="historyWrap" style="display:none;">
+        <div class="sol-label" style="margin-bottom:8px;">Recent</div>
+        <div class="history-strip" id="historyStrip"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- RIGHT: OUTPUT PANEL -->
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title"><span class="dot"></span> Solution</div>
+      <button class="copy-btn" id="copyBtn" onclick="copySolution()" style="display:none;">⎘ Copy</button>
+    </div>
+    <div class="panel-body output-area">
+
+      <!-- Placeholder -->
+      <div class="output-placeholder" id="placeholder">
+        <div class="ph-icon">🔭</div>
+        <p>Upload an image or type your numerical<br>and hit <strong style="color:var(--emerald);">Solve</strong> to get a full<br>step-by-step Sindh Board solution.</p>
+      </div>
+
+      <!-- Loading -->
+      <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <div class="loading-text" id="loadingText">Reading your numerical...</div>
+      </div>
+
+      <!-- Steps bar -->
+      <div id="stepsBar" style="display:none;">
+        <div class="steps-bar">
+          <div class="step-item active" onclick="showView('given')">Given Data</div>
+          <div class="step-item" onclick="showView('formula')">Formula</div>
+          <div class="step-item" onclick="showView('solution')">Solution</div>
+          <div class="step-item" onclick="showView('answer')">Answer</div>
+        </div>
+      </div>
+
+      <!-- Solution content -->
+      <div class="solution" id="solutionDiv"></div>
+
+    </div>
+  </div>
+
+  <!-- BOTTOM: Quick topics -->
+  <div class="panel full-panel">
+    <div class="panel-header">
+      <div class="panel-title"><span class="dot"></span> Quick Example Topics</div>
+      <span style="font-size:0.7rem;color:var(--muted);">Click to autofill</span>
+    </div>
+    <div class="panel-body" style="padding: 16px 22px;">
+      <div class="topics-row" id="topicsRow"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── FILE PICKER MODAL ── -->
+<div class="modal-overlay" id="fileModal" onclick="handleModalOverlayClick(event)">
+  <div class="modal-box" id="fileModalBox">
+
+    <div class="modal-top">
+      <div class="modal-title">
+        <div class="modal-title-icon">📂</div>
+        Upload Your Numerical
+      </div>
+      <button class="modal-close" onclick="closeFilePicker()">✕</button>
+    </div>
+
+    <div class="modal-body">
+
+      <!-- Camera (mobile) -->
+      <div class="pick-option" onclick="triggerCamera()">
+        <div class="pick-icon-wrap green">📸</div>
+        <div class="pick-info">
+          <div class="pick-title">Take a Photo</div>
+          <div class="pick-desc">Use your camera to snap your textbook or paper</div>
+        </div>
+        <div class="pick-arrow">→</div>
+      </div>
+
+      <!-- Gallery / Files -->
+      <div class="pick-option" onclick="triggerGallery()">
+        <div class="pick-icon-wrap blue">🖼️</div>
+        <div class="pick-info">
+          <div class="pick-title">Choose from Gallery / Files</div>
+          <div class="pick-desc">Pick an image (PNG, JPG) from your device</div>
+        </div>
+        <div class="pick-arrow">→</div>
+      </div>
+
+      <!-- PDF -->
+      <div class="pick-option" onclick="triggerPDF()">
+        <div class="pick-icon-wrap gold">📄</div>
+        <div class="pick-info">
+          <div class="pick-title">Upload a PDF</div>
+          <div class="pick-desc">Select a PDF of your past paper or textbook</div>
+        </div>
+        <div class="pick-arrow">→</div>
+      </div>
+
+      <!-- Clipboard paste -->
+      <div class="pick-option" onclick="triggerClipboard()">
+        <div class="pick-icon-wrap purple">📋</div>
+        <div class="pick-info">
+          <div class="pick-title">Paste from Clipboard</div>
+          <div class="pick-desc">Ctrl+V / ⌘V a copied screenshot</div>
+        </div>
+        <div class="pick-arrow">→</div>
+      </div>
+
+      <div class="modal-divider"><span>or drag & drop here</span></div>
+
+      <div class="modal-drop" id="modalDrop">
+        <div style="font-size:2rem;">🗂️</div>
+        <div class="modal-drop-text">Drag your file anywhere in this box</div>
+      </div>
+
+    </div>
+
+    <div class="modal-footer">
+      <div class="modal-formats">
+        <span class="fmt-tag">PNG</span>
+        <span class="fmt-tag">JPG</span>
+        <span class="fmt-tag">JPEG</span>
+        <span class="fmt-tag">PDF</span>
+      </div>
+      <button class="modal-cancel" onclick="closeFilePicker()">Cancel</button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ── STATE ──
+let currentGrade = 12;
+let selectedChapter = null;
+let imageBase64 = null;
+let imageMediaType = null;
+let solutionHistory = [];
+let currentSolution = '';
+
+// ── GRADE DATA ──
+const gradeData = {
+  9: {
+    chapters: ['Kinematics','Dynamics','Work & Energy','Machines','Properties of Matter','Heat','Wave Motion','Electrostatics','Current Electricity','Magnetism'],
+    topics: [
+      'A ball is thrown vertically upward with 20 m/s. Find max height.',
+      'Find the work done if 10N force moves object 5m.',
+      'A machine has 80% efficiency. Find output if input is 500J.',
+      'Calculate velocity of sound if frequency is 340Hz and wavelength is 1m.'
+    ]
+  },
+  10: {
+    chapters: ['Simple Harmonic Motion','Sound','Geometrical Optics','Electrostatics','Current Electricity','Magnetism','Electromagnetism','Electronics','Atomic Nucleus'],
+    topics: [
+      'A spring with k=200 N/m is compressed 0.1m. Find PE.',
+      'Find frequency of sound if wavelength is 0.5m and speed is 340 m/s.',
+      'A lens of focal length 20cm. Find image distance if object is 30cm.',
+      'Calculate current if resistance is 5Ω and voltage is 15V.'
+    ]
+  },
+  11: {
+    chapters: ['Measurements','Vectors','Motion','Newton\'s Laws','Circular Motion','Work & Energy','Fluid Mechanics','Thermal Physics','Waves','Optics'],
+    topics: [
+      'A projectile is launched at 30° with 50 m/s. Find range.',
+      'Calculate centripetal acceleration of 2kg mass rotating at 3 m/s radius 1.5m.',
+      'Find the pressure at depth 10m in water. (ρ=1000 kg/m³)',
+      'A string vibrates with 5th harmonic at 200Hz. Find fundamental freq.'
+    ]
+  },
+  12: {
+    chapters: ['Electrostatics','Current Electricity','Electromagnetism','Electromagnetic Induction','Electronics','Nuclear Physics','Semiconductor','Optics','Modern Physics','Special Relativity'],
+    topics: [
+      'Two charges +4μC and -6μC separated by 0.3m. Find force.',
+      'A solenoid has 500 turns, length 0.5m, current 2A. Find B.',
+      'A transformer has 200 primary turns and 1000 secondary. Input 240V. Find output.',
+      'Find the energy of photon with wavelength 500nm.',
+      'Calculate the de Broglie wavelength of electron with KE = 1.5eV.'
+    ]
+  }
+};
+
+// ── INIT ──
+function init() {
+  setGrade(12, false);
+  setupDrop();
+}
+
+function setGrade(grade, animate = true) {
+  currentGrade = grade;
+  selectedChapter = null;
+  document.querySelectorAll('.grade-pill').forEach(p => {
+    p.classList.toggle('active', parseInt(p.dataset.grade) === grade);
+  });
+  document.getElementById('gradeDisplay').textContent = `📚 Grade ${grade} — Sindh Board`;
+  renderChapters();
+  renderTopics();
+}
+
+function renderChapters() {
+  const grid = document.getElementById('chapterGrid');
+  const chapters = gradeData[currentGrade].chapters;
+  grid.innerHTML = chapters.map((ch, i) => `
+    <div class="chapter-card" onclick="selectChapter(${i}, this)">
+      <span class="chapter-num">${i + 1}</span>
+      ${ch}
+    </div>
+  `).join('');
+}
+
+function selectChapter(idx, el) {
+  selectedChapter = gradeData[currentGrade].chapters[idx];
+  document.querySelectorAll('.chapter-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function renderTopics() {
+  const row = document.getElementById('topicsRow');
+  const topics = gradeData[currentGrade].topics;
+  row.innerHTML = topics.map(t => `
+    <div class="topic-tag" onclick="useExample(this)">${t}</div>
+  `).join('');
+}
+
+function useExample(el) {
+  document.getElementById('pasteArea').value = el.textContent;
+  imageBase64 = null;
+  document.getElementById('previewArea').style.display = 'none';
+  document.getElementById('dropZone').style.display = 'flex';
+}
+
+// ── MODAL ──
+function openFilePicker() {
+  document.getElementById('fileModal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeFilePicker() {
+  document.getElementById('fileModal').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function handleModalOverlayClick(e) {
+  if (e.target === document.getElementById('fileModal')) closeFilePicker();
+}
+
+function triggerCamera() {
+  closeFilePicker();
+  document.getElementById('fileInputCamera').click();
+}
+
+function triggerGallery() {
+  closeFilePicker();
+  const fi = document.getElementById('fileInput');
+  fi.accept = 'image/*';
+  fi.click();
+  fi.accept = 'image/*,.pdf'; // restore
+}
+
+function triggerPDF() {
+  closeFilePicker();
+  const fi = document.getElementById('fileInput');
+  fi.accept = '.pdf';
+  fi.click();
+  fi.accept = 'image/*,.pdf';
+}
+
+async function triggerClipboard() {
+  closeFilePicker();
+  try {
+    const items = await navigator.clipboard.read();
+    for (const item of items) {
+      for (const type of item.types) {
+        if (type.startsWith('image/')) {
+          const blob = await item.getType(type);
+          handleFile(new File([blob], 'clipboard.' + type.split('/')[1], { type }));
+          return;
+        }
+      }
+    }
+    showError('No image found in clipboard. Try Ctrl+V on the main page after copying a screenshot.');
+  } catch {
+    showError('Clipboard access denied. Press Ctrl+V / ⌘V anywhere on the page after copying an image.');
+  }
+}
+
+// ── FILE HANDLING ──
+function setupDrop() {
+  const dz = document.getElementById('dropZone');
+  const fi = document.getElementById('fileInput');
+  const fc = document.getElementById('fileInputCamera');
+  const md = document.getElementById('modalDrop');
+
+  // Main drop zone
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+  dz.addEventListener('drop', e => {
+    e.preventDefault();
+    dz.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file) handleFile(file);
+  });
+
+  // Modal drop zone
+  md.addEventListener('dragover', e => { e.preventDefault(); md.classList.add('dragover'); });
+  md.addEventListener('dragleave', () => md.classList.remove('dragover'));
+  md.addEventListener('drop', e => {
+    e.preventDefault();
+    md.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file) { closeFilePicker(); handleFile(file); }
+  });
+
+  fi.addEventListener('change', () => { if (fi.files[0]) handleFile(fi.files[0]); });
+  fc.addEventListener('change', () => { if (fc.files[0]) handleFile(fc.files[0]); });
+
+  // Keyboard ESC to close modal
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeFilePicker(); });
+
+function setupPaste() {
+  document.addEventListener('paste', e => {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    for (const item of items) {
+      if (item.type.startsWith('image/')) {
+        const file = item.getAsFile();
+        handleFile(file);
+        break;
+      }
+    }
+  });
+  document.getElementById('previewClose').addEventListener('click', clearImage);
+}
+  if (file.type === 'application/pdf') {
+    // For PDF, just store the name and tell Claude it's a PDF
+    imageBase64 = null;
+    imageMediaType = 'application/pdf';
+    const reader = new FileReader();
+    reader.onload = e => {
+      imageBase64 = e.target.result.split(',')[1];
+      imageMediaType = 'application/pdf';
+      showPreview(null, '📄 PDF: ' + file.name);
+    };
+    reader.readAsDataURL(file);
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = e => {
+    imageBase64 = e.target.result.split(',')[1];
+    imageMediaType = file.type;
+    showPreview(e.target.result, null);
+  };
+  reader.readAsDataURL(file);
+}
+
+function showPreview(src, label) {
+  const pa = document.getElementById('previewArea');
+  const pi = document.getElementById('previewImg');
+  const dz = document.getElementById('dropZone');
+  if (src) {
+    pi.src = src;
+    pi.style.display = 'block';
+    pi.nextSibling && (pi.nextSibling.textContent = '');
+  } else {
+    pi.style.display = 'none';
+    // Show PDF label
+    let lbl = pa.querySelector('.pdf-label');
+    if (!lbl) { lbl = document.createElement('div'); lbl.className = 'pdf-label'; lbl.style.cssText = 'padding:30px;text-align:center;font-size:0.9rem;color:var(--muted);'; pa.appendChild(lbl); }
+    lbl.textContent = label;
+  }
+  pa.style.display = 'block';
+  dz.style.display = 'none';
+}
+
+function clearImage() {
+  imageBase64 = null;
+  imageMediaType = null;
+  document.getElementById('previewArea').style.display = 'none';
+  document.getElementById('dropZone').style.display = 'flex';
+  document.getElementById('fileInput').value = '';
+}
+
+// ── SOLVE ──
+async function solve() {
+  const text = document.getElementById('pasteArea').value.trim();
+  const btn = document.getElementById('solveBtn');
+  const errBox = document.getElementById('errorBox');
+  errBox.style.display = 'none';
+
+  if (!text && !imageBase64) {
+    showError('Please upload an image, PDF, or type a numerical first.');
+    return;
+  }
+
+  showLoading(true);
+  btn.disabled = true;
+
+  const chapter = selectedChapter ? `Chapter: ${selectedChapter}` : '';
+
+  const systemPrompt = `You are an expert physics teacher specializing in the Sindh Board (Pakistan) curriculum for Grade ${currentGrade} students. 
+
+IMPORTANT RULES:
+1. Solve using EXACTLY the Sindh Board textbook method and notation
+2. Follow the standard Sindh Board answer format: Given → Required → Formula → Solution → Answer
+3. Use SI units as taught in Sindh Board
+4. Show all steps clearly as a Sindh Board examiner would expect
+5. Use the specific formulas from Sindh Board Grade ${currentGrade} syllabus
+6. Format your response as structured XML with these exact tags:
+   <GIVEN>list all given values with units</GIVEN>
+   <REQUIRED>what needs to be found</REQUIRED>
+   <FORMULA>the formula(s) to be used with the chapter name</FORMULA>
+   <SOLUTION>step by step working, number each step</SOLUTION>
+   <ANSWER>final answer with units, highlighted</ANSWER>
+   <MARKS_TIPS>brief note on how marks are awarded in Sindh Board for this type of question</MARKS_TIPS>
+${chapter ? `7. This is from ${chapter}` : ''}
+
+Always be accurate, clear, and grade-appropriate for Sindh Board Grade ${currentGrade}.`;
+
+  const userContent = [];
+
+  if (imageBase64) {
+    if (imageMediaType === 'application/pdf') {
+      userContent.push({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: imageBase64 } });
+    } else {
+      userContent.push({ type: 'image', source: { type: 'base64', media_type: imageMediaType, data: imageBase64 } });
+    }
+  }
+
+  if (text) {
+    userContent.push({ type: 'text', text: `Solve this physics numerical:\n${text}` });
+  } else {
+    userContent.push({ type: 'text', text: 'Solve the physics numerical shown in this image. Follow Sindh Board method completely.' });
+  }
+
+  const loadingMessages = [
+    'Reading your numerical...',
+    'Identifying the concept...',
+    'Applying Sindh Board method...',
+    'Working through the steps...',
+    'Formatting your solution...'
+  ];
+  let mi = 0;
+  const lt = document.getElementById('loadingText');
+  const interval = setInterval(() => {
+    mi = (mi + 1) % loadingMessages.length;
+    lt.textContent = loadingMessages[mi];
+  }, 900);
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: systemPrompt,
+        messages: [{ role: 'user', content: userContent }]
+      })
+    });
+
+    clearInterval(interval);
+    const data = await res.json();
+
+    if (data.error) {
+      showError('API Error: ' + (data.error.message || 'Unknown error'));
+      return;
+    }
+
+    const raw = data.content?.map(b => b.text || '').join('') || '';
+    currentSolution = raw;
+
+    // Save to history
+    const preview = text || 'Image numerical';
+    solutionHistory.unshift({ text: preview.substring(0, 50), raw });
+    if (solutionHistory.length > 5) solutionHistory.pop();
+    renderHistory();
+
+    displaySolution(raw);
+
+  } catch (err) {
+    clearInterval(interval);
+    showError('Network error: ' + err.message + '. Make sure you are on Claude.ai to use the API.');
+  } finally {
+    showLoading(false);
+    btn.disabled = false;
+  }
+}
+
+function showLoading(on) {
+  document.getElementById('placeholder').style.display = on ? 'none' : 'flex';
+  document.getElementById('loading').style.display = on ? 'flex' : 'none';
+  document.getElementById('solutionDiv').style.display = on ? 'none' : 'flex';
+  document.getElementById('stepsBar').style.display = 'none';
+  document.getElementById('copyBtn').style.display = 'none';
+}
+
+function showError(msg) {
+  const e = document.getElementById('errorBox');
+  e.textContent = '⚠️ ' + msg;
+  e.style.display = 'block';
+  showLoading(false);
+  document.getElementById('placeholder').style.display = 'flex';
+  document.getElementById('solutionDiv').style.display = 'none';
+}
+
+function parseTag(text, tag) {
+  const m = text.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, 'i'));
+  return m ? m[1].trim() : null;
+}
+
+function formatContent(txt) {
+  if (!txt) return '';
+  return txt
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/`([^`]+)`/g, '<span class="formula">$1</span>')
+    .replace(/\n/g, '<br>')
+    .replace(/(\d+\.\s)/g, (m, p, o) => `<div class="sol-step">${m.replace(p, '')}`);
+}
+
+function displaySolution(raw) {
+  const div = document.getElementById('solutionDiv');
+  div.innerHTML = '';
+
+  const given = parseTag(raw, 'GIVEN');
+  const required = parseTag(raw, 'REQUIRED');
+  const formula = parseTag(raw, 'FORMULA');
+  const solution = parseTag(raw, 'SOLUTION');
+  const answer = parseTag(raw, 'ANSWER');
+  const tips = parseTag(raw, 'MARKS_TIPS');
+
+  // If we can't parse (model didn't follow format), just show raw
+  if (!given && !solution) {
+    div.innerHTML = `<div class="sol-section" style="animation-delay:0s;"><div class="sol-content">${raw.replace(/\n/g,'<br>')}</div></div>`;
+    div.style.display = 'flex';
+    document.getElementById('placeholder').style.display = 'none';
+    document.getElementById('copyBtn').style.display = 'block';
+    return;
+  }
+
+  const sections = [
+    { label: '📋 Given Data', content: given, key: 'given' },
+    { label: '❓ Required', content: required, key: 'required' },
+    { label: '📐 Formula (Sindh Board)', content: formula, key: 'formula' },
+    { label: '🔢 Step-by-Step Solution', content: solution, key: 'solution' },
+    { label: '✅ Final Answer', content: answer, key: 'answer', isAnswer: true },
+    { label: '🏆 Marks Tips', content: tips, key: 'tips' }
+  ].filter(s => s.content);
+
+  sections.forEach((s, i) => {
+    const sec = document.createElement('div');
+    sec.className = 'sol-section';
+    sec.style.animationDelay = (i * 0.08) + 's';
+    sec.id = 'sec-' + s.key;
+
+    sec.innerHTML = `
+      <div class="sol-label">${s.label}</div>
+      ${s.isAnswer
+        ? `<div class="answer-box"><div><div class="answer-label">Result</div><div class="answer-val">${s.content.replace(/\n/g,' ')}</div></div><span style="font-size:2rem;">🎯</span></div>`
+        : `<div class="sol-content">${formatContent(s.content)}</div>`
+      }
+    `;
+    div.appendChild(sec);
+  });
+
+  div.style.display = 'flex';
+  document.getElementById('placeholder').style.display = 'none';
+  document.getElementById('stepsBar').style.display = 'block';
+  document.getElementById('copyBtn').style.display = 'block';
+}
+
+function showView(key) {
+  document.querySelectorAll('.step-item').forEach((el, i) => {
+    const keys = ['given', 'formula', 'solution', 'answer'];
+    el.classList.toggle('active', keys[i] === key);
+  });
+
+  document.querySelectorAll('.sol-section').forEach(sec => {
+    const maps = { given: ['sec-given','sec-required'], formula: ['sec-formula'], solution: ['sec-solution'], answer: ['sec-answer','sec-tips'] };
+    const show = Object.values(maps).flat();
+    const targets = maps[key] || [];
+    sec.style.display = (targets.includes(sec.id) || targets.length === 0) ? 'block' : 'none';
+  });
+}
+
+function renderHistory() {
+  const strip = document.getElementById('historyStrip');
+  const wrap = document.getElementById('historyWrap');
+  if (!solutionHistory.length) { wrap.style.display = 'none'; return; }
+  wrap.style.display = 'block';
+  strip.innerHTML = solutionHistory.map((h, i) => `
+    <div class="history-chip" onclick="reloadHistory(${i})" title="${h.text}">
+      ${h.text}...
+    </div>
+  `).join('');
+}
+
+function reloadHistory(i) {
+  const h = solutionHistory[i];
+  if (h) {
+    currentSolution = h.raw;
+    displaySolution(h.raw);
+  }
+}
+
+async function copySolution() {
+  const plain = document.getElementById('solutionDiv').innerText;
+  await navigator.clipboard.writeText(plain);
+  const btn = document.getElementById('copyBtn');
+  btn.textContent = '✓ Copied!';
+  btn.style.color = 'var(--emerald)';
+  setTimeout(() => { btn.textContent = '⎘ Copy'; btn.style.color = ''; }, 2000);
+}
+
+// init
+init();
+</script>
+</body>
+</html>
